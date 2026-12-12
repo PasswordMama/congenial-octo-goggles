@@ -22,11 +22,39 @@ jobs:
       - name: Extract zip and find project
         run: |
           set -e
-          ZIP=$(ls *.zip 2>/dev/null | head -n 1 || true)
-          if [ -n "$ZIP" ]; then
-            echo "Extracting $ZIP"
-            mkdir -p _extracted
-            unzip -q -o "$ZIP" -d _extracted
-            GRADLE_FILE=$(find _extracted -name build.gradle -not -path '*/build/*' | head -n 1)
+          mkdir -p _extracted
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              echo "Extracting $z"
+              unzip -q -o "$z" -d _extracted
+            fi
+          done
+          find _extracted -name build.gradle > found.txt
+          if [ ! -s found.txt ]; then
+            find . -maxdepth 2 -name build.gradle > found.txt
+          fi
+          if [ ! -s found.txt ]; then
+            echo "No build.gradle found"
+            exit 1
+          fi
+          read -r GF < found.txt
+          DIR=${GF%/build.gradle}
+          echo "Project dir: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew build --no-daemon
           else
-            GRADLE_FILE=$(find . -maxdepth 2 -
+            gradle build --no-daemon
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
