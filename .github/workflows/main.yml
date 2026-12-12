@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -29,28 +29,4 @@ jobs:
             unzip -q -o "$ZIP" -d _extracted
             GRADLE_FILE=$(find _extracted -name build.gradle -not -path '*/build/*' | head -n 1)
           else
-            GRADLE_FILE=$(find . -maxdepth 2 -name build.gradle | head -n 1)
-          fi
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "No build.gradle found" && exit 1
-          fi
-          DIR=$(dirname "$GRADLE_FILE")
-          echo "Project dir: $DIR"
-          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
-
-      - name: Build
-        run: |
-          cd "$PROJECT_DIR"
-          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            chmod +x gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mod-jar
-          path: |
-            ${{ env.PROJECT_DIR }}/build/libs/*.jar
-            !${{ env.PROJECT_DIR }}/build/libs/*-sources.jar
+            GRADLE_FILE=$(find . -maxdepth 2 -
